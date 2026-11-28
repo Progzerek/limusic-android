@@ -27,10 +27,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import com.simohypers.limusic.ui.icon.Close
 import limusic.composeapp.generated.resources.search
@@ -357,8 +354,7 @@ fun CollectionAuthorLine(
 }
 
 /**
- * A list's search field in place of its top bar: back and ✕ both close it. Focused as it opens,
- * so the keyboard is up without a second tap.
+ * A list's search field in place of its top bar: back and ✕ both close it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -369,8 +365,6 @@ fun CollectionSearchRow(
     modifier: Modifier = Modifier,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         RippleIconButton(imageVector = LimusicIcons.ArrowBackIosNew, tint = ink, onClick = onClose)
         SearchBar(
@@ -385,7 +379,6 @@ fun CollectionSearchRow(
                         expanded = false,
                         onExpandedChange = {},
                         placeholder = { Text(stringResource(Res.string.search), style = typo().bodyMedium) },
-                        modifier = Modifier.focusRequester(focus),
                     )
                 }
             },
