@@ -104,6 +104,10 @@ interface DataStoreManager {
 
     suspend fun setSendBackToGoogle(send: Boolean)
 
+    val librarySearchKeepFilter: Flow<String>
+
+    suspend fun setLibrarySearchKeepFilter(keep: Boolean)
+
 
     /** Lyrics sources in the user's order, `-id` for one switched off; read with LyricsSource.order. */
     val lyricsProviders: Flow<String>

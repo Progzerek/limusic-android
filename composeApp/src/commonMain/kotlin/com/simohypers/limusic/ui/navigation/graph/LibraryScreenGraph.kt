@@ -24,10 +24,12 @@ fun NavGraphBuilder.libraryScreenGraph(
     innerPadding: PaddingValues,
     navController: NavController,
 ) {
-    composable<LibrarySearchDestination> {
+    composable<LibrarySearchDestination> { entry ->
+        val data = entry.toRoute<LibrarySearchDestination>()
         LibrarySearchScreen(
             innerPadding = innerPadding,
             navController = navController,
+            initialFilter = data.initialFilter,
         )
     }
     composable<LibraryDynamicPlaylistDestination> { entry ->

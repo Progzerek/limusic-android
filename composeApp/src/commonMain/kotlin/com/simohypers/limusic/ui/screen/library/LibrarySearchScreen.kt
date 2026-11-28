@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.simohypers.limusic.extension.copy
+import com.simohypers.limusic.common.LibraryChipType
 import com.simohypers.limusic.domain.data.entities.AlbumEntity
 import com.simohypers.limusic.domain.data.entities.ArtistEntity
 import com.simohypers.limusic.domain.data.entities.LocalPlaylistEntity
@@ -80,10 +81,15 @@ enum class LibrarySearchFilter {
 fun LibrarySearchScreen(
     innerPadding: PaddingValues,
     navController: NavController,
+    initialFilter: String? = null,
     viewModel: LibraryViewModel = koinViewModel(),
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedFilter by rememberSaveable { mutableStateOf(LibrarySearchFilter.ALL) }
+    var selectedFilter by rememberSaveable(initialFilter) {
+        mutableStateOf(
+            initialFilter?.let { val chip = LibraryChipType.fromStringValue(it); chip?.toSearchFilter() } ?: LibrarySearchFilter.ALL
+        )
+    }
 
     val filteredSongs by viewModel.filteredSongs.collectAsStateWithLifecycle()
     val filteredPlaylists by viewModel.filteredPlaylists.collectAsStateWithLifecycle()
@@ -315,3 +321,12 @@ private fun PlaylistType.playlistBrowseId(): String = when (this) {
     is AlbumsResult -> browseId
     else -> ""
 }
+
+private fun LibraryChipType.toSearchFilter(): LibrarySearchFilter =
+    when (this) {
+        LibraryChipType.YOUR_LIBRARY -> LibrarySearchFilter.ALL
+        LibraryChipType.LOCAL_PLAYLIST, LibraryChipType.DOWNLOADED_PLAYLIST, LibraryChipType.FAVORITE_PODCAST -> LibrarySearchFilter.PLAYLISTS
+        LibraryChipType.ALBUMS -> LibrarySearchFilter.ALBUMS
+        LibraryChipType.ARTISTS -> LibrarySearchFilter.ARTISTS
+        LibraryChipType.SONGS -> LibrarySearchFilter.SONGS
+    }

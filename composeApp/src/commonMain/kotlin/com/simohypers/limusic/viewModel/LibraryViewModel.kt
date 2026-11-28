@@ -28,10 +28,13 @@ import com.simohypers.limusic.domain.data.entities.PodcastsEntity
 import com.simohypers.limusic.domain.data.model.searchResult.albums.AlbumsResult
 import com.simohypers.limusic.domain.data.model.searchResult.artists.ArtistsResult
 import com.simohypers.limusic.domain.utils.withoutYouTubeTwins
+import com.simohypers.limusic.domain.manager.DataStoreManager.Values.TRUE
 import com.simohypers.limusic.domain.utils.LocalResource
 import com.simohypers.limusic.domain.utils.isRadioPlaylistId
 import com.simohypers.limusic.domain.data.model.browse.album.Track
 import com.simohypers.limusic.domain.data.type.ArtistType
+import com.simohypers.limusic.ui.navigation.destination.library.LibrarySearchDestination
+import androidx.navigation.NavController
 import com.simohypers.limusic.domain.mediaservice.handler.DownloadHandler
 import com.simohypers.limusic.domain.mediaservice.handler.QueueData
 import com.simohypers.limusic.domain.mediaservice.handler.PlaylistType as QueuePlaylistType
@@ -288,6 +291,19 @@ class LibraryViewModel(
             }
             if (_downloadedPlaylist.value.data == null) getDownloadedPlaylist()
             if (_favoritePodcasts.value.data == null) getFavoritePodcasts()
+        }
+    }
+
+    fun openSearchWithCurrentFilter(
+        navController: NavController,
+        currentFilter: LibraryChipType,
+        lockedChip: LibraryChipType? = null,
+    ) {
+        viewModelScope.launch {
+            val filterToUse = lockedChip ?: currentFilter
+            val keep = lockedChip != null || dataStoreManager.librarySearchKeepFilter.first() == TRUE
+            val filterParam = if (keep) filterToUse.toStringValue() else null
+            navController.navigate(LibrarySearchDestination(initialFilter = filterParam))
         }
     }
 

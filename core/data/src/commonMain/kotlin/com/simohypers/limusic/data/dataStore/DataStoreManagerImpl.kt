@@ -218,6 +218,19 @@ internal class DataStoreManagerImpl(
         }
     }
 
+    override val librarySearchKeepFilter: Flow<String> =
+        settingsDataStore.data.map { preferences ->
+            preferences[LIBRARY_SEARCH_KEEP_FILTER] ?: TRUE
+        }
+
+    override suspend fun setLibrarySearchKeepFilter(keep: Boolean) {
+        withContext(Dispatchers.IO) {
+            settingsDataStore.edit { settings ->
+                settings[LIBRARY_SEARCH_KEEP_FILTER] = if (keep) TRUE else FALSE
+            }
+        }
+    }
+
     override val skipSilent: Flow<String> =
         settingsDataStore.data.map { preferences ->
             preferences[SKIP_SILENT] ?: FALSE
@@ -1349,6 +1362,7 @@ internal class DataStoreManagerImpl(
 
 
         val EXPLICIT_CONTENT_ENABLED = stringPreferencesKey("explicit_content_enabled")
+        val LIBRARY_SEARCH_KEEP_FILTER = stringPreferencesKey("library_search_keep_filter")
 
         val DISCORD_TOKEN = stringPreferencesKey("discord_token")
         val DISCORD_REFRESH_TOKEN = stringPreferencesKey("discord_refresh_token")

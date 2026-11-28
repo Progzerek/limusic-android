@@ -478,7 +478,7 @@ fun LibraryScreen(
                 }
             }
             RippleIconButton(imageVector = LimusicIcons.Search, tint = MaterialTheme.colorScheme.onBackground) {
-                navController.navigate(LibrarySearchDestination)
+                viewModel.openSearchWithCurrentFilter(navController, currentFilter, lockedChip)
             }
             RippleIconButton(imageVector = LimusicIcons.Add, tint = MaterialTheme.colorScheme.onBackground) {
                 showAddSheet = true
