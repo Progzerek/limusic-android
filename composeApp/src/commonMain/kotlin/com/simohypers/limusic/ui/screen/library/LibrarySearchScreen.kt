@@ -1,6 +1,10 @@
 package com.simohypers.limusic.ui.screen.library
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,6 +79,13 @@ enum class LibrarySearchFilter {
     ARTISTS,
     SONGS,
 }
+
+private data class SearchState(
+    val filter: LibrarySearchFilter,
+    val loading: Boolean,
+    val hasResults: Boolean,
+    val blank: Boolean,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -182,20 +193,35 @@ fun LibrarySearchScreen(
                 )
             }
         } else {
-            Crossfade(targetState = selectedFilter, label = "LibrarySearchFilterCrossfade") { filter ->
-                val showPlaylists = filter == LibrarySearchFilter.ALL || filter == LibrarySearchFilter.PLAYLISTS
-                val showAlbums = filter == LibrarySearchFilter.ALL || filter == LibrarySearchFilter.ALBUMS
-                val showArtists = filter == LibrarySearchFilter.ALL || filter == LibrarySearchFilter.ARTISTS
-                val showSongs = filter == LibrarySearchFilter.ALL || filter == LibrarySearchFilter.SONGS
+            val showPlaylists = selectedFilter == LibrarySearchFilter.ALL || selectedFilter == LibrarySearchFilter.PLAYLISTS
+            val showAlbums = selectedFilter == LibrarySearchFilter.ALL || selectedFilter == LibrarySearchFilter.ALBUMS
+            val showArtists = selectedFilter == LibrarySearchFilter.ALL || selectedFilter == LibrarySearchFilter.ARTISTS
+            val showSongs = selectedFilter == LibrarySearchFilter.ALL || selectedFilter == LibrarySearchFilter.SONGS
 
-                val hasResults = (showPlaylists && filteredPlaylists.isNotEmpty()) ||
-                        (showAlbums && filteredAlbums.isNotEmpty()) ||
-                        (showArtists && filteredArtists.isNotEmpty()) ||
-                        (showSongs && filteredSongs.isNotEmpty())
+            val hasResults = (showPlaylists && filteredPlaylists.isNotEmpty()) ||
+                    (showAlbums && filteredAlbums.isNotEmpty()) ||
+                    (showArtists && filteredArtists.isNotEmpty()) ||
+                    (showSongs && filteredSongs.isNotEmpty())
 
-                if (isLibraryLoading && !hasResults) {
+            AnimatedContent(
+                targetState = SearchState(
+                    filter = selectedFilter,
+                    loading = isLibraryLoading && !hasResults,
+                    hasResults = hasResults,
+                    blank = false
+                ),
+                transitionSpec = { fadeIn(animationSpec = tween(200)) togetherWith fadeOut(animationSpec = tween(200)) },
+                label = "LibrarySearchAnimation"
+            ) { state ->
+                val filter = state.filter
+                val activeShowPlaylists = filter == LibrarySearchFilter.ALL || filter == LibrarySearchFilter.PLAYLISTS
+                val activeShowAlbums = filter == LibrarySearchFilter.ALL || filter == LibrarySearchFilter.ALBUMS
+                val activeShowArtists = filter == LibrarySearchFilter.ALL || filter == LibrarySearchFilter.ARTISTS
+                val activeShowSongs = filter == LibrarySearchFilter.ALL || filter == LibrarySearchFilter.SONGS
+
+                if (state.loading) {
                     CenterLoadingBox(modifier = Modifier.fillMaxSize())
-                } else if (!hasResults) {
+                } else if (!state.hasResults) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -214,13 +240,13 @@ fun LibrarySearchScreen(
                         state = listState,
                         contentPadding = innerPadding.copy(top = 0.dp),
                     ) {
-                        if (showSongs && filteredSongs.isNotEmpty()) {
+                        if (activeShowSongs && filteredSongs.isNotEmpty()) {
                             if (filter == LibrarySearchFilter.ALL) {
-                                item {
+                                item(key = "header_songs") {
                                     LibrarySectionHeader(
                                         icon = LimusicIcons.LibraryMusic,
                                         title = stringResource(Res.string.songs),
-                                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).animateItem(),
                                         onMore = { selectedFilter = LibrarySearchFilter.SONGS },
                                     )
                                 }
@@ -229,7 +255,7 @@ fun LibrarySearchScreen(
                                 SongFullWidthItems(
                                     track = track,
                                     isPlaying = track.videoId == nowPlaying,
-                                    modifier = Modifier,
+                                    modifier = Modifier.animateItem(),
                                     onClickListener = { videoId ->
                                         viewModel.playSong(videoId)
                                     },
@@ -237,13 +263,13 @@ fun LibrarySearchScreen(
                             }
                         }
 
-                        if (showArtists && filteredArtists.isNotEmpty()) {
+                        if (activeShowArtists && filteredArtists.isNotEmpty()) {
                             if (filter == LibrarySearchFilter.ALL) {
-                                item {
+                                item(key = "header_artists") {
                                     LibrarySectionHeader(
                                         icon = LimusicIcons.PeopleAlt,
                                         title = stringResource(Res.string.artists),
-                                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).animateItem(),
                                         onMore = { selectedFilter = LibrarySearchFilter.ARTISTS },
                                     )
                                 }
@@ -252,6 +278,7 @@ fun LibrarySearchScreen(
                                 ArtistFullWidthItems(
                                     data = artist,
                                     subtitle = (artist as? ArtistsResult)?.category?.takeIf { it.isNotEmpty() } ?: stringResource(Res.string.artists),
+                                    modifier = Modifier.animateItem(),
                                     onClickListener = {
                                         val id = artist.artistChannelId()
                                         if (id.isNotEmpty()) {
@@ -262,13 +289,13 @@ fun LibrarySearchScreen(
                             }
                         }
 
-                        if (showPlaylists && filteredPlaylists.isNotEmpty()) {
+                        if (activeShowPlaylists && filteredPlaylists.isNotEmpty()) {
                             if (filter == LibrarySearchFilter.ALL) {
-                                item {
+                                item(key = "header_playlists") {
                                     LibrarySectionHeader(
                                         icon = LimusicIcons.QueueMusic,
                                         title = stringResource(Res.string.playlists),
-                                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).animateItem(),
                                         onMore = { selectedFilter = LibrarySearchFilter.PLAYLISTS },
                                     )
                                 }
@@ -276,18 +303,19 @@ fun LibrarySearchScreen(
                             items(filteredPlaylists, key = { "playlist_${it.playlistBrowseId()}" }) { playlist ->
                                 PlaylistFullWidthItems(
                                     data = playlist,
+                                    modifier = Modifier.animateItem(),
                                     onClickListener = { navController.openLibraryItem(playlist) },
                                 )
                             }
                         }
 
-                        if (showAlbums && filteredAlbums.isNotEmpty()) {
+                        if (activeShowAlbums && filteredAlbums.isNotEmpty()) {
                             if (filter == LibrarySearchFilter.ALL) {
-                                item {
+                                item(key = "header_albums") {
                                     LibrarySectionHeader(
                                         icon = LimusicIcons.Album,
                                         title = stringResource(Res.string.albums),
-                                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).animateItem(),
                                         onMore = { selectedFilter = LibrarySearchFilter.ALBUMS },
                                     )
                                 }
@@ -295,6 +323,7 @@ fun LibrarySearchScreen(
                             items(filteredAlbums, key = { "album_${it.playlistBrowseId()}" }) { album ->
                                 PlaylistFullWidthItems(
                                     data = album,
+                                    modifier = Modifier.animateItem(),
                                     onClickListener = { navController.openLibraryItem(album) },
                                 )
                             }
