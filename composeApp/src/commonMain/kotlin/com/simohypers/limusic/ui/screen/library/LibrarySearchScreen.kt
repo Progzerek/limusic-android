@@ -68,6 +68,7 @@ import limusic.composeapp.generated.resources.all
 import limusic.composeapp.generated.resources.artists
 import limusic.composeapp.generated.resources.playlists
 import limusic.composeapp.generated.resources.search
+import limusic.composeapp.generated.resources.no_results_found
 import limusic.composeapp.generated.resources.songs
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -229,7 +230,7 @@ fun LibrarySearchScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "No results found",
+                            text = stringResource(Res.string.no_results_found),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
