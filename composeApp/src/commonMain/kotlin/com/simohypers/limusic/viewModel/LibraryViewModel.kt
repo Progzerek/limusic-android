@@ -299,8 +299,12 @@ class LibraryViewModel(
         currentFilter: LibraryChipType,
         lockedChip: LibraryChipType? = null,
     ) {
-        val filterToUse = lockedChip ?: currentFilter
-        navController.navigate(LibrarySearchDestination(initialFilter = filterToUse.toStringValue()))
+        viewModelScope.launch {
+            val filterToUse = lockedChip ?: currentFilter
+            val keep = lockedChip != null || dataStoreManager.librarySearchKeepFilter.first() == TRUE
+            val filterParam = if (keep) filterToUse.toStringValue() else null
+            navController.navigate(LibrarySearchDestination(initialFilter = filterParam))
+        }
     }
 
     init {
