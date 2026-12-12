@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.limusicwearos"
+    namespace = "com.limusicwearos"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.limusicwearos"
+        applicationId = "com.limusic.android"
         minSdk = 30
         targetSdk = 37
         versionCode = 1

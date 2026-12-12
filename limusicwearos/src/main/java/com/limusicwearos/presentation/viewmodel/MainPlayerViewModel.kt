@@ -1,4 +1,4 @@
-package com.example.limusic_wearos.presentation.viewmodel
+package com.limusicwearos.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow

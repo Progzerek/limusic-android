@@ -3,13 +3,15 @@
  * most up to date changes to the libraries and their usages.
  */
 
-package com.example.limusicwearos.presentation
+package com.limusicwearos.presentation
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import com.example.limusic_wearos.presentation.screen.MainPlayer
-import com.example.limusic_wearos.presentation.viewmodel.MainPlayerViewModel
+import com.limusicwearos.presentation.screen.MainPlayer
+import com.limusicwearos.data.WearDataLayerClient
+import com.limusicwearos.presentation.viewmodel.MainPlayerViewModel
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -17,5 +19,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             MainPlayer(MainPlayerViewModel())
         }
+        val dataLayerClient = WearDataLayerClient(this)
+
+        // 2. Call getNodeClients()
+        dataLayerClient.getNodeClients()
     }
 }

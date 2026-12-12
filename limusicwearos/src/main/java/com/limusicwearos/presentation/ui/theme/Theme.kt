@@ -1,4 +1,4 @@
-package com.example.limusic_wearos.presentation.theme
+package com.limusicwearos.presentation.theme
 
 import androidx.compose.runtime.Composable
 import androidx.wear.compose.material3.MaterialTheme

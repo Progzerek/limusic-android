@@ -1,4 +1,4 @@
-package com.example.limusic_wearos.presentation.screen
+package com.limusicwearos.presentation.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -31,8 +31,8 @@ import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import com.simohypers.limusic.ui.icon.LimusicIcons
 import com.simohypers.limusic.ui.icon.SkipNext
 import com.simohypers.limusic.ui.icon.SkipPrevious
-import com.example.limusic_wearos.presentation.theme.LimusicwearosTheme
-import com.example.limusic_wearos.presentation.viewmodel.MainPlayerViewModel
+import com.limusicwearos.presentation.theme.LimusicwearosTheme
+import com.limusicwearos.presentation.viewmodel.MainPlayerViewModel
 
 @Composable
 public fun MainPlayer(vm: MainPlayerViewModel) {
