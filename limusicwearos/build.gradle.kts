@@ -56,6 +56,8 @@ dependencies {
     implementation(libs.androidx.wear.tooling.preview)
     implementation(libs.play.services.wearable)
     implementation(libs.coroutines.play.services)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     implementation(libs.ui.tooling.preview)
     implementation(projects.composeApp)
     androidTestImplementation(platform(libs.compose.bom))

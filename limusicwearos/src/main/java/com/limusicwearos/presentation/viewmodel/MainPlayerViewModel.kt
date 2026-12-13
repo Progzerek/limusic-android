@@ -9,38 +9,67 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class Song(val title: String, val artist: String)
+data class Song(
+    val title: String,
+    val artist: String,
+    val artworkUri: String = "",
+)
 
 class MainPlayerViewModel(application: Application) : AndroidViewModel(application) {
     private val dataLayerClient = WearDataLayerClient(application)
 
-    private val testData = listOf(
+    val testQueue = listOf(
         Song("Hot TopiCC", "KKevin"),
         Song("Criminal", "Eminem"),
-        Song("Let the word burn", "Chris Grey")
+        Song("Let the word burn", "Chris Grey"),
+        Song("Starboy", "The Weeknd"),
+        Song("Blinding Lights", "The Weeknd"),
+        Song("Levitating", "Dua Lipa"),
+        Song("Shape of You", "Ed Sheeran")
     )
-    private val _currentSong = MutableStateFlow(testData[0])
+
+    private val _currentSongIndex = MutableStateFlow(1)
+    val currentSongIndex: StateFlow<Int> = _currentSongIndex.asStateFlow()
+
+    private val _currentSong = MutableStateFlow(testQueue[1])
     val currentSong: StateFlow<Song> = _currentSong.asStateFlow()
 
-    private val _pingStatus = MutableStateFlow<String?>(null)
-    val pingStatus: StateFlow<String?> = _pingStatus.asStateFlow()
+    private val _isPlaying = MutableStateFlow(false)
+    val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
 
     init {
-        sendPing()
+        viewModelScope.launch {
+            dataLayerClient.observePlaybackState().collect { state ->
+                if (state.title.isNotEmpty()) {
+                    _currentSong.value = Song(state.title, state.artist, state.artworkUri)
+                    _isPlaying.value = state.isPlaying
+                }
+            }
+        }
     }
 
-    fun sendPing() {
+    fun selectQueueItem(index: Int) {
+        if (index in testQueue.indices) {
+            _currentSongIndex.value = index
+            _currentSong.value = testQueue[index]
+        }
+    }
+
+    fun onPlayPause() {
         viewModelScope.launch {
-            _pingStatus.value = "Sending ping..."
-            val result = dataLayerClient.sendPing()
-            result.fold(
-                onSuccess = { count ->
-                    _pingStatus.value = if (count > 0) "Pinged $count phone(s)" else "No phone connected"
-                },
-                onFailure = { error ->
-                    _pingStatus.value = "Ping error: ${error.localizedMessage}"
-                }
-            )
+            dataLayerClient.sendPlayPause()
+        }
+    }
+
+    fun onSkipNext() {
+        viewModelScope.launch {
+            dataLayerClient.sendSkipNext()
+        }
+    }
+
+    fun onSkipPrevious() {
+        viewModelScope.launch {
+            dataLayerClient.sendSkipPrevious()
         }
     }
 }

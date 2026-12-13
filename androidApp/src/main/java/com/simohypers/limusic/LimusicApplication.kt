@@ -101,6 +101,8 @@ class LimusicApplication :
         WorkManager.initialize(this, workConfig)
         // After WorkManager: Glance runs each widget session as a work request.
         applicationScope.launch { followMediaWidget(this@LimusicApplication, get(), get()) }
+        // Wear OS Data Layer sync: pushes currently playing track & playback state to paired watch
+        applicationScope.launch { com.simohypers.limusic.service.wear.followWearDataLayer(this@LimusicApplication, get()) }
 
         // Spotify import: its progress notification, and the playlists that follow Spotify.
         applicationScope.launch { SpotifyImportService.follow(this@LimusicApplication, get()) }

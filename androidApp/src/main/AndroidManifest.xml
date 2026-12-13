@@ -227,6 +227,10 @@
                     android:host="*"
                     android:scheme="wear"
                     android:pathPrefix="/ping" />
+                <data
+                    android:host="*"
+                    android:scheme="wear"
+                    android:pathPrefix="/media_command" />
             </intent-filter>
         </service>
 

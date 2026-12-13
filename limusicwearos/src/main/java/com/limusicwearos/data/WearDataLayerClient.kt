@@ -1,9 +1,23 @@
 package com.limusicwearos.data
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
+import com.google.android.gms.wearable.DataClient
+import com.google.android.gms.wearable.DataEvent
+import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+
+data class WearPlaybackState(
+    val title: String = "",
+    val artist: String = "",
+    val artworkUri: String = "",
+    val isPlaying: Boolean = false,
+)
 
 /**
  * Client for communicating with connected devices (e.g., handheld phone)
@@ -13,32 +27,81 @@ class WearDataLayerClient(context: Context) {
     private val appContext = context.applicationContext
     private val nodeClient by lazy { Wearable.getNodeClient(appContext) }
     private val messageClient by lazy { Wearable.getMessageClient(appContext) }
+    private val dataClient by lazy { Wearable.getDataClient(appContext) }
 
     /**
-     * Sends a ping message to all connected Wear OS nodes (handheld phone).
-     * Returns a [Result] containing the number of nodes the message was delivered to.
+     * Observes current playing track and playback state sent from the phone app via DataClient.
      */
-    suspend fun sendPing(): Result<Int> = runCatching {
+    fun observePlaybackState(): Flow<WearPlaybackState> = callbackFlow {
+        val listener = DataClient.OnDataChangedListener { dataEvents ->
+            for (event in dataEvents) {
+                if (event.type == DataEvent.TYPE_CHANGED && event.dataItem.uri.path == NOW_PLAYING_PATH) {
+                    val dataMap = DataMapItem.fromDataItem(event.dataItem).dataMap
+                    val title = dataMap.getString("title", "")
+                    val artist = dataMap.getString("artist", "")
+                    val artworkUri = dataMap.getString("artworkUri", "")
+                    val isPlaying = dataMap.getBoolean("isPlaying", false)
+                    trySend(WearPlaybackState(title, artist, artworkUri, isPlaying))
+                }
+            }
+        }
+
+        dataClient.addListener(listener)
+
+        // Query initial value immediately upon subscription
+        nodeClient.connectedNodes.addOnSuccessListener { nodes ->
+            if (nodes.isNotEmpty()) {
+                dataClient.getDataItems(Uri.parse("wear://*$NOW_PLAYING_PATH")).addOnSuccessListener { buffer ->
+                    buffer.use { items ->
+                        for (item in items) {
+                            if (item.uri.path == NOW_PLAYING_PATH) {
+                                val dataMap = DataMapItem.fromDataItem(item).dataMap
+                                val title = dataMap.getString("title", "")
+                                val artist = dataMap.getString("artist", "")
+                                val artworkUri = dataMap.getString("artworkUri", "")
+                                val isPlaying = dataMap.getBoolean("isPlaying", false)
+                                trySend(WearPlaybackState(title, artist, artworkUri, isPlaying))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        awaitClose {
+            dataClient.removeListener(listener)
+        }
+    }
+
+    /**
+     * Sends a media command ("play_pause", "next", "previous") to all connected nodes.
+     */
+    private suspend fun sendMediaCommand(command: String): Result<Int> = runCatching {
         val nodes = nodeClient.connectedNodes.await()
         if (nodes.isEmpty()) {
-            Log.w(TAG, "No connected nodes found to send ping.")
+            Log.w(TAG, "No connected nodes found to send command: $command")
             return Result.success(0)
         }
 
         var sentCount = 0
-        val payload = "Ping from Watch at ${System.currentTimeMillis()}".toByteArray(Charsets.UTF_8)
+        val payload = command.toByteArray(Charsets.UTF_8)
         for (node in nodes) {
-            messageClient.sendMessage(node.id, PING_PATH, payload).await()
-            Log.d(TAG, "Successfully sent ping to node: ${node.displayName} (${node.id})")
+            messageClient.sendMessage(node.id, MEDIA_COMMAND_PATH, payload).await()
+            Log.d(TAG, "Sent media command '$command' to node ${node.displayName}")
             sentCount++
         }
         sentCount
     }.onFailure { error ->
-        Log.e(TAG, "Error sending ping to phone", error)
+        Log.e(TAG, "Failed to send media command '$command'", error)
     }
+
+    suspend fun sendPlayPause(): Result<Int> = sendMediaCommand("play_pause")
+    suspend fun sendSkipNext(): Result<Int> = sendMediaCommand("next")
+    suspend fun sendSkipPrevious(): Result<Int> = sendMediaCommand("previous")
 
     companion object {
         private const val TAG = "WearDataLayerClient"
-        const val PING_PATH = "/ping"
+        const val MEDIA_COMMAND_PATH = "/media_command"
+        const val NOW_PLAYING_PATH = "/now_playing"
     }
 }
