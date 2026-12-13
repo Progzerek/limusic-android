@@ -165,6 +165,10 @@ dependencies {
     implementation(libs.legacy.support.v4)
     // Coroutines
     implementation(libs.coroutines.android)
+    implementation(libs.coroutines.play.services)
+
+    // Wear OS Data Layer
+    implementation(libs.play.services.wearable)
     // The home-screen widget
     implementation(libs.glance.appwidget)
     // ColorScheme, for the widget's theme colours: the artifact composeApp already ships.

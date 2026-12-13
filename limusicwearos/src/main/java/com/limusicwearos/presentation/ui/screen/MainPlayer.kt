@@ -2,6 +2,7 @@ package com.limusicwearos.presentation.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,20 +32,42 @@ import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import com.simohypers.limusic.ui.icon.LimusicIcons
 import com.simohypers.limusic.ui.icon.SkipNext
 import com.simohypers.limusic.ui.icon.SkipPrevious
+import com.simohypers.limusic.ui.icon.Smartphone
 import com.limusicwearos.presentation.theme.LimusicwearosTheme
 import com.limusicwearos.presentation.viewmodel.MainPlayerViewModel
+import com.limusicwearos.presentation.viewmodel.Song
 
 @Composable
-public fun MainPlayer(vm: MainPlayerViewModel) {
+fun MainPlayer(
+    vm: MainPlayerViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val currentSong by vm.currentSong.collectAsState()
+    val pingStatus by vm.pingStatus.collectAsState()
+
+    MainPlayerContent(
+        currentSong = currentSong,
+        pingStatus = pingStatus,
+        onSendPing = vm::sendPing,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun MainPlayerContent(
+    currentSong: Song,
+    pingStatus: String?,
+    onSendPing: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     LimusicwearosTheme {
         AppScaffold {
             ScreenScaffold { contentPadding ->
                 val coverSize =
-                    if (LocalConfiguration.current.screenWidthDp >= 225) 110.dp else 84.dp
-                val currentSong by vm.currentSong.collectAsState()
+                    if (LocalConfiguration.current.screenWidthDp >= 225) 100.dp else 76.dp
 
                 Box(
-                    modifier = Modifier
+                    modifier = modifier
                         .fillMaxSize()
                         .padding(contentPadding),
                 ) {
@@ -61,7 +84,7 @@ public fun MainPlayer(vm: MainPlayerViewModel) {
                         ) {
                             Text("")
                         }
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(6.dp))
                         Text(
                             text = currentSong.title,
                             style = MaterialTheme.typography.titleMedium,
@@ -74,6 +97,20 @@ public fun MainPlayer(vm: MainPlayerViewModel) {
                             maxLines = 1,
                             modifier = Modifier.padding(horizontal = 21.dp).basicMarquee(),
                         )
+
+                        if (pingStatus != null) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = pingStatus,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { onSendPing() }
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
                     }
 
                     Row(
@@ -93,6 +130,17 @@ public fun MainPlayer(vm: MainPlayerViewModel) {
                             contentDescription = "Next",
                         )
                     }
+
+                    Icon(
+                        imageVector = LimusicIcons.Smartphone,
+                        contentDescription = "Ping Phone",
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .clip(CircleShape)
+                            .clickable { onSendPing() }
+                            .padding(4.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
         }
@@ -103,5 +151,9 @@ public fun MainPlayer(vm: MainPlayerViewModel) {
 @WearPreviewFontScales
 @Composable
 fun MainPlayerPreview() {
-    MainPlayer(MainPlayerViewModel())
+    MainPlayerContent(
+        currentSong = Song("Hot TopiCC", "KKevin"),
+        pingStatus = "Pinged 1 phone(s)",
+        onSendPing = {},
+    )
 }

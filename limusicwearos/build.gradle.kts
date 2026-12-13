@@ -55,6 +55,7 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.wear.tooling.preview)
     implementation(libs.play.services.wearable)
+    implementation(libs.coroutines.play.services)
     implementation(libs.ui.tooling.preview)
     implementation(projects.composeApp)
     androidTestImplementation(platform(libs.compose.bom))
