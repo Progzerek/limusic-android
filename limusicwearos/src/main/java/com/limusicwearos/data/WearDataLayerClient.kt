@@ -7,6 +7,8 @@ import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -17,6 +19,17 @@ data class WearPlaybackState(
     val artist: String = "",
     val artworkUri: String = "",
     val isPlaying: Boolean = false,
+)
+
+data class WearQueueItem(
+    val title: String = "",
+    val artist: String = "",
+    val artworkUri: String = "",
+)
+
+data class WearQueueState(
+    val queue: List<WearQueueItem> = emptyList(),
+    val currentIndex: Int = 0,
 )
 
 /**
@@ -74,7 +87,50 @@ class WearDataLayerClient(context: Context) {
     }
 
     /**
-     * Sends a media command ("play_pause", "next", "previous") to all connected nodes.
+     * Observes the phone's actual queue data sent from the phone app via DataClient.
+     */
+    fun observeQueueState(): Flow<WearQueueState> = callbackFlow {
+        val listener = DataClient.OnDataChangedListener { dataEvents ->
+            for (event in dataEvents) {
+                if (event.type == DataEvent.TYPE_CHANGED && event.dataItem.uri.path == QUEUE_DATA_PATH) {
+                    val dataMap = DataMapItem.fromDataItem(event.dataItem).dataMap
+                    val json = dataMap.getString("queue_json", "[]")
+                    val currentIndex = dataMap.getInt("current_index", 0)
+                    val type = object : TypeToken<List<WearQueueItem>>() {}.type
+                    val items: List<WearQueueItem> = Gson().fromJson(json, type) ?: emptyList()
+                    trySend(WearQueueState(items, currentIndex))
+                }
+            }
+        }
+
+        dataClient.addListener(listener)
+
+        nodeClient.connectedNodes.addOnSuccessListener { nodes ->
+            if (nodes.isNotEmpty()) {
+                dataClient.getDataItems(Uri.parse("wear://*$QUEUE_DATA_PATH")).addOnSuccessListener { buffer ->
+                    buffer.use { items ->
+                        for (item in items) {
+                            if (item.uri.path == QUEUE_DATA_PATH) {
+                                val dataMap = DataMapItem.fromDataItem(item).dataMap
+                                val json = dataMap.getString("queue_json", "[]")
+                                val currentIndex = dataMap.getInt("current_index", 0)
+                                val type = object : TypeToken<List<WearQueueItem>>() {}.type
+                                val itemsList: List<WearQueueItem> = Gson().fromJson(json, type) ?: emptyList()
+                                trySend(WearQueueState(itemsList, currentIndex))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        awaitClose {
+            dataClient.removeListener(listener)
+        }
+    }
+
+    /**
+     * Sends a media command ("play_pause", "next", "previous", "play_queue_index:i") to all connected nodes.
      */
     private suspend fun sendMediaCommand(command: String): Result<Int> = runCatching {
         val nodes = nodeClient.connectedNodes.await()
@@ -98,10 +154,12 @@ class WearDataLayerClient(context: Context) {
     suspend fun sendPlayPause(): Result<Int> = sendMediaCommand("play_pause")
     suspend fun sendSkipNext(): Result<Int> = sendMediaCommand("next")
     suspend fun sendSkipPrevious(): Result<Int> = sendMediaCommand("previous")
+    suspend fun playQueueIndex(index: Int): Result<Int> = sendMediaCommand("play_queue_index:$index")
 
     companion object {
         private const val TAG = "WearDataLayerClient"
         const val MEDIA_COMMAND_PATH = "/media_command"
         const val NOW_PLAYING_PATH = "/now_playing"
+        const val QUEUE_DATA_PATH = "/queue_data"
     }
 }

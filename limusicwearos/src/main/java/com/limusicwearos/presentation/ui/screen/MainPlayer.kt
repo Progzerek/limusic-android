@@ -1,5 +1,6 @@
 package com.limusicwearos.presentation.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -70,10 +71,14 @@ fun MainPlayer(
 ) {
     val currentSong by vm.currentSong.collectAsState()
     val isPlaying by vm.isPlaying.collectAsState()
-    val queue = vm.testQueue
+    val queue by vm.queue.collectAsState()
     val currentIndex by vm.currentSongIndex.collectAsState()
 
     var showQueue by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = showQueue) {
+        showQueue = false
+    }
 
     LimusicwearosTheme {
         AppScaffold {

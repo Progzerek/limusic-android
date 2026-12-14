@@ -169,6 +169,7 @@ dependencies {
 
     // Wear OS Data Layer
     implementation(libs.play.services.wearable)
+    implementation(libs.gson)
     // The home-screen widget
     implementation(libs.glance.appwidget)
     // ColorScheme, for the widget's theme colours: the artifact composeApp already ships.

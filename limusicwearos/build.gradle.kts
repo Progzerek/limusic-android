@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.coroutines.play.services)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.gson)
     implementation(libs.ui.tooling.preview)
     implementation(projects.composeApp)
     androidTestImplementation(platform(libs.compose.bom))

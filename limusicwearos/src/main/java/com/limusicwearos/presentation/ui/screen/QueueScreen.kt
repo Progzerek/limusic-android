@@ -41,7 +41,7 @@ fun QueueScreen(
     vm: MainPlayerViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val queue = vm.testQueue
+    val queue by vm.queue.collectAsState()
     val currentSong by vm.currentSong.collectAsState()
     val currentIndex by vm.currentSongIndex.collectAsState()
 

@@ -33,10 +33,16 @@ class PhoneWearableListenerService : WearableListenerService(), KoinComponent {
                 val command = String(messageEvent.data, Charsets.UTF_8)
                 Log.d(TAG, "[Wear OS Media Command] Command: '$command' from node: ${messageEvent.sourceNodeId}")
                 scope.launch {
-                    when (command) {
-                        "play_pause" -> mediaPlayerHandler.onPlayerEvent(PlayerEvent.PlayPause)
-                        "next" -> mediaPlayerHandler.onPlayerEvent(PlayerEvent.Next)
-                        "previous" -> mediaPlayerHandler.onPlayerEvent(PlayerEvent.Previous)
+                    when {
+                        command == "play_pause" -> mediaPlayerHandler.onPlayerEvent(PlayerEvent.PlayPause)
+                        command == "next" -> mediaPlayerHandler.onPlayerEvent(PlayerEvent.Next)
+                        command == "previous" -> mediaPlayerHandler.onPlayerEvent(PlayerEvent.Previous)
+                        command.startsWith("play_queue_index:") -> {
+                            val index = command.removePrefix("play_queue_index:").toIntOrNull()
+                            if (index != null) {
+                                mediaPlayerHandler.playMediaItemInMediaSource(index)
+                            }
+                        }
                     }
                 }
             }
