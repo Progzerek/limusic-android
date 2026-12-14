@@ -7,6 +7,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,8 +50,10 @@ import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import coil3.compose.AsyncImage
 import com.simohypers.limusic.ui.icon.Close
+import com.simohypers.limusic.ui.icon.FavoriteBorder
 import com.simohypers.limusic.ui.icon.GraphicEq
 import com.simohypers.limusic.ui.icon.LimusicIcons
+import com.simohypers.limusic.ui.icon.MoreVert
 import com.simohypers.limusic.ui.icon.Pause
 import com.simohypers.limusic.ui.icon.PlayArrow
 import com.simohypers.limusic.ui.icon.QueueMusic
@@ -80,7 +83,7 @@ fun MainPlayer(
                         .fillMaxSize()
                         .padding(contentPadding),
                 ) {
-                    // Main Player Screen Content
+                    // Main Player Screen Content matching reference layout
                     MainPlayerContent(
                         currentSong = currentSong,
                         isPlaying = isPlaying,
@@ -123,18 +126,65 @@ fun MainPlayerContent(
     onOpenQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val coverSize = if (LocalConfiguration.current.screenWidthDp >= 225) 100.dp else 76.dp
+    val coverSize = if (LocalConfiguration.current.screenWidthDp >= 225) 76.dp else 64.dp
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        // --- TOP: Title and Artist ---
         Column(
-            modifier = Modifier.align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(top = 10.dp, start = 16.dp, end = 16.dp),
         ) {
+            Text(
+                text = currentSong.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.basicMarquee(),
+            )
+            Spacer(Modifier.height(1.dp))
+            Text(
+                text = currentSong.artist,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.basicMarquee(),
+            )
+        }
+
+        // --- MIDDLE: SkipPrevious, Cover/PlayPause, SkipNext ---
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = onSkipPrevious,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    imageVector = LimusicIcons.SkipPrevious,
+                    contentDescription = "Previous",
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+
+            // Circular Cover / PlayPause Button with circular border
             Box(
                 modifier = Modifier
                     .size(coverSize)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer)
+                    .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
                     .clickable { onPlayPause() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -154,7 +204,7 @@ fun MainPlayerContent(
                         Icon(
                             imageVector = if (isPlaying) LimusicIcons.Pause else LimusicIcons.PlayArrow,
                             contentDescription = if (isPlaying) "Pause" else "Play",
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.size(28.dp),
                             tint = Color.White,
                         )
                     }
@@ -162,63 +212,83 @@ fun MainPlayerContent(
                     Icon(
                         imageVector = if (isPlaying) LimusicIcons.Pause else LimusicIcons.PlayArrow,
                         contentDescription = if (isPlaying) "Pause" else "Play",
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(28.dp),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
             }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = currentSong.title,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                modifier = Modifier.padding(horizontal = 21.dp).basicMarquee(),
-            )
-            Text(
-                text = currentSong.artist,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                modifier = Modifier.padding(horizontal = 21.dp).basicMarquee(),
-            )
+
+            IconButton(
+                onClick = onSkipNext,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    imageVector = LimusicIcons.SkipNext,
+                    contentDescription = "Next",
+                    modifier = Modifier.size(26.dp),
+                )
+            }
         }
 
+        // --- BOTTOM: Action Buttons (Like, Queue, More) ---
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .align(Alignment.Center),
+                .padding(horizontal = 24.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = LimusicIcons.SkipPrevious,
-                contentDescription = "Previous",
+            // Like Button
+            Box(
                 modifier = Modifier
+                    .size(32.dp)
                     .clip(CircleShape)
-                    .clickable { onSkipPrevious() }
-                    .padding(8.dp),
-            )
-            Icon(
-                imageVector = LimusicIcons.SkipNext,
-                contentDescription = "Next",
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable { onSkipNext() }
-                    .padding(8.dp),
-            )
-        }
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .clickable { /* Toggle like */ },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = LimusicIcons.FavoriteBorder,
+                    contentDescription = "Like",
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
 
-        // Queue button at top center with QueueMusic icon from Android app
-        Icon(
-            imageVector = LimusicIcons.QueueMusic,
-            contentDescription = "Open Queue",
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .clip(CircleShape)
-                .clickable { onOpenQueue() }
-                .padding(6.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
+            // Queue Button
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .clickable { onOpenQueue() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = LimusicIcons.QueueMusic,
+                    contentDescription = "Queue",
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+
+            // More Options Button
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .clickable { /* More options */ },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = LimusicIcons.MoreVert,
+                    contentDescription = "More",
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
     }
 }
 
@@ -341,7 +411,7 @@ fun QueueScreenContent(
 @Composable
 fun MainPlayerPreview() {
     MainPlayerContent(
-        currentSong = Song("Hot TopiCC", "KKevin"),
+        currentSong = Song("If The Sun Burns Out Tonig", "VALORANT, Grabbitz"),
         isPlaying = true,
         onPlayPause = {},
         onSkipNext = {},
