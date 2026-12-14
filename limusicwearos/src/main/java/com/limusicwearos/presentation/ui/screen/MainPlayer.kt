@@ -51,6 +51,7 @@ import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import coil3.compose.AsyncImage
 import com.simohypers.limusic.ui.icon.Close
+import com.simohypers.limusic.ui.icon.Favorite
 import com.simohypers.limusic.ui.icon.FavoriteBorder
 import com.simohypers.limusic.ui.icon.GraphicEq
 import com.simohypers.limusic.ui.icon.LimusicIcons
@@ -71,6 +72,7 @@ fun MainPlayer(
 ) {
     val currentSong by vm.currentSong.collectAsState()
     val isPlaying by vm.isPlaying.collectAsState()
+    val isLiked by vm.isLiked.collectAsState()
     val queue by vm.queue.collectAsState()
     val currentIndex by vm.currentSongIndex.collectAsState()
 
@@ -92,9 +94,11 @@ fun MainPlayer(
                     MainPlayerContent(
                         currentSong = currentSong,
                         isPlaying = isPlaying,
+                        isLiked = isLiked,
                         onPlayPause = vm::onPlayPause,
                         onSkipNext = vm::onSkipNext,
                         onSkipPrevious = vm::onSkipPrevious,
+                        onToggleLike = vm::onToggleLike,
                         onOpenQueue = { showQueue = true },
                     )
 
@@ -104,14 +108,8 @@ fun MainPlayer(
                         enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
                         exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
                     ) {
-                        QueueScreenContent(
-                            queue = queue,
-                            currentSong = currentSong,
-                            currentIndex = currentIndex,
-                            onSelectItem = { index ->
-                                vm.selectQueueItem(index)
-                                showQueue = false
-                            },
+                        QueueScreen(
+                            vm = vm,
                             onClose = { showQueue = false },
                         )
                     }
@@ -125,9 +123,11 @@ fun MainPlayer(
 fun MainPlayerContent(
     currentSong: Song,
     isPlaying: Boolean,
+    isLiked: Boolean,
     onPlayPause: () -> Unit,
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
+    onToggleLike: () -> Unit,
     onOpenQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -249,14 +249,14 @@ fun MainPlayerContent(
                     .size(32.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .clickable { /* Toggle like */ },
+                    .clickable { onToggleLike() },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = LimusicIcons.FavoriteBorder,
-                    contentDescription = "Like",
+                    imageVector = if (isLiked) LimusicIcons.Favorite else LimusicIcons.FavoriteBorder,
+                    contentDescription = if (isLiked) "Liked" else "Not Liked",
                     modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurface,
+                    tint = if (isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 )
             }
 
@@ -297,120 +297,6 @@ fun MainPlayerContent(
     }
 }
 
-@Composable
-fun QueueScreenContent(
-    queue: List<Song>,
-    currentSong: Song,
-    currentIndex: Int,
-    onSelectItem: (Int) -> Unit,
-    onClose: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Queue",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier.size(28.dp),
-                ) {
-                    Icon(
-                        imageVector = LimusicIcons.Close,
-                        contentDescription = "Close Queue",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                itemsIndexed(queue) { index, song ->
-                    val isCurrent = index == currentIndex || song.title.equals(currentSong.title, ignoreCase = true)
-
-                    val containerColor = if (isCurrent) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainer
-                    }
-
-                    val titleColor = if (isCurrent) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    }
-
-                    val artistColor = if (isCurrent) {
-                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(containerColor)
-                            .clickable { onSelectItem(index) }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = song.title,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                                color = titleColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = song.artist,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = artistColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-
-                        if (isCurrent) {
-                            Spacer(Modifier.width(4.dp))
-                            Icon(
-                                imageVector = LimusicIcons.GraphicEq,
-                                contentDescription = "Currently Playing",
-                                tint = titleColor,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 @WearPreviewDevices
 @WearPreviewFontScales
 @Composable
@@ -418,9 +304,11 @@ fun MainPlayerPreview() {
     MainPlayerContent(
         currentSong = Song("If The Sun Burns Out Tonig", "VALORANT, Grabbitz"),
         isPlaying = true,
+        isLiked = true,
         onPlayPause = {},
         onSkipNext = {},
         onSkipPrevious = {},
+        onToggleLike = {},
         onOpenQueue = {},
     )
 }

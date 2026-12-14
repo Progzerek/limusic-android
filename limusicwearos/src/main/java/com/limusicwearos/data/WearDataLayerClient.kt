@@ -19,6 +19,7 @@ data class WearPlaybackState(
     val artist: String = "",
     val artworkUri: String = "",
     val isPlaying: Boolean = false,
+    val isLiked: Boolean = false,
 )
 
 data class WearQueueItem(
@@ -54,7 +55,8 @@ class WearDataLayerClient(context: Context) {
                     val artist = dataMap.getString("artist", "")
                     val artworkUri = dataMap.getString("artworkUri", "")
                     val isPlaying = dataMap.getBoolean("isPlaying", false)
-                    trySend(WearPlaybackState(title, artist, artworkUri, isPlaying))
+                    val isLiked = dataMap.getBoolean("isLiked", false)
+                    trySend(WearPlaybackState(title, artist, artworkUri, isPlaying, isLiked))
                 }
             }
         }
@@ -73,7 +75,8 @@ class WearDataLayerClient(context: Context) {
                                 val artist = dataMap.getString("artist", "")
                                 val artworkUri = dataMap.getString("artworkUri", "")
                                 val isPlaying = dataMap.getBoolean("isPlaying", false)
-                                trySend(WearPlaybackState(title, artist, artworkUri, isPlaying))
+                                val isLiked = dataMap.getBoolean("isLiked", false)
+                                trySend(WearPlaybackState(title, artist, artworkUri, isPlaying, isLiked))
                             }
                         }
                     }
@@ -130,7 +133,7 @@ class WearDataLayerClient(context: Context) {
     }
 
     /**
-     * Sends a media command ("play_pause", "next", "previous", "play_queue_index:i") to all connected nodes.
+     * Sends a media command ("play_pause", "next", "previous", "toggle_like", "play_queue_index:i") to all connected nodes.
      */
     private suspend fun sendMediaCommand(command: String): Result<Int> = runCatching {
         val nodes = nodeClient.connectedNodes.await()
@@ -154,6 +157,7 @@ class WearDataLayerClient(context: Context) {
     suspend fun sendPlayPause(): Result<Int> = sendMediaCommand("play_pause")
     suspend fun sendSkipNext(): Result<Int> = sendMediaCommand("next")
     suspend fun sendSkipPrevious(): Result<Int> = sendMediaCommand("previous")
+    suspend fun sendToggleLike(): Result<Int> = sendMediaCommand("toggle_like")
     suspend fun playQueueIndex(index: Int): Result<Int> = sendMediaCommand("play_queue_index:$index")
 
     companion object {

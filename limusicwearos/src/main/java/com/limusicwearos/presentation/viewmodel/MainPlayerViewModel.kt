@@ -30,12 +30,16 @@ class MainPlayerViewModel(application: Application) : AndroidViewModel(applicati
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
 
+    private val _isLiked = MutableStateFlow(false)
+    val isLiked: StateFlow<Boolean> = _isLiked.asStateFlow()
+
     init {
         viewModelScope.launch {
             dataLayerClient.observePlaybackState().collect { state ->
                 if (state.title.isNotEmpty()) {
                     _currentSong.value = Song(state.title, state.artist, state.artworkUri)
                     _isPlaying.value = state.isPlaying
+                    _isLiked.value = state.isLiked
                 }
             }
         }
@@ -77,6 +81,12 @@ class MainPlayerViewModel(application: Application) : AndroidViewModel(applicati
     fun onSkipPrevious() {
         viewModelScope.launch {
             dataLayerClient.sendSkipPrevious()
+        }
+    }
+
+    fun onToggleLike() {
+        viewModelScope.launch {
+            dataLayerClient.sendToggleLike()
         }
     }
 }

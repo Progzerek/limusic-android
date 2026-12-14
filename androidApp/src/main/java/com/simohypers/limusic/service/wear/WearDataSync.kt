@@ -21,6 +21,7 @@ data class WearSyncState(
     val artist: String,
     val artworkUri: String,
     val isPlaying: Boolean,
+    val isLiked: Boolean,
 )
 
 data class WearQueueItem(
@@ -55,7 +56,8 @@ suspend fun followWearDataLayer(
                 ?: nowPlaying.track?.thumbnails?.lastOrNull()?.url
                 ?: ""
             val isPlaying = control.isPlaying
-            WearSyncState(title, artist, artworkUri, isPlaying)
+            val isLiked = control.isLiked
+            WearSyncState(title, artist, artworkUri, isPlaying, isLiked)
         }
             .distinctUntilChanged()
             .collect { state ->
@@ -65,6 +67,7 @@ suspend fun followWearDataLayer(
                         dataMap.putString("artist", state.artist)
                         dataMap.putString("artworkUri", state.artworkUri)
                         dataMap.putBoolean("isPlaying", state.isPlaying)
+                        dataMap.putBoolean("isLiked", state.isLiked)
                         dataMap.putLong("timestamp", System.currentTimeMillis())
                     }
                     dataClient.putDataItem(putDataMapReq.asPutDataRequest().setUrgent()).await()

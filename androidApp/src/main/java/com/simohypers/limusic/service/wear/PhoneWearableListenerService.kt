@@ -37,6 +37,7 @@ class PhoneWearableListenerService : WearableListenerService(), KoinComponent {
                         command == "play_pause" -> mediaPlayerHandler.onPlayerEvent(PlayerEvent.PlayPause)
                         command == "next" -> mediaPlayerHandler.onPlayerEvent(PlayerEvent.Next)
                         command == "previous" -> mediaPlayerHandler.onPlayerEvent(PlayerEvent.Previous)
+                        command == "toggle_like" -> mediaPlayerHandler.onPlayerEvent(PlayerEvent.ToggleLike)
                         command.startsWith("play_queue_index:") -> {
                             val index = command.removePrefix("play_queue_index:").toIntOrNull()
                             if (index != null) {
